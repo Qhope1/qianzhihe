@@ -2385,7 +2385,7 @@ const POKEMON_DATA = [
 // 原来直接引 raw.githubusercontent.com：国内访问时快时慢，会偶发加载不出来。
 // 现在改成「CDN（jsDelivr）优先 → 原生 raw 兜底 → 静态图 → 占位图」四层。
 var SPRITE_CONFIG = {
-    useLocalFirst: false,   // 把 assets/sprites/ 放进项目后改成 true，就能完全离线、不依赖网络
+    useLocalFirst: true,   // 把 assets/sprites/ 放进项目后改成 true，就能完全离线、不依赖网络
     localAnim: 'assets/sprites/anim/',
     localStatic: 'assets/sprites/static/',
     cdnAnim: 'https://cdn.jsdelivr.net/gh/PokeAPI/sprites@master/sprites/pokemon/versions/generation-v/black-white/animated/',
