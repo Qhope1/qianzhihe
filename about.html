@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>关于本站 - 宝可梦图鉴</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .about-section {
+            max-width: 700px; margin: 0 auto 30px;
+            border-radius: 16px; padding: 30px;
+        }
+        .about-section h2 {
+            color: #fcd34d; font-size: 1.2em; margin-bottom: 15px;
+        }
+        .about-section p, .about-section li {
+            font-size: 0.9em; line-height: 1.8; color: rgba(255,255,255,0.6);
+        }
+        .about-section ul { padding-left: 20px; }
+        .tech-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 12px; margin-top: 15px;
+        }
+        .tech-item {
+            background: rgba(255,255,255,0.03); border-radius: 10px;
+            padding: 15px; text-align: center;
+        }
+        .tech-item .name { font-weight: bold; color: #fcd34d; font-size: 0.9em; }
+        .tech-item .desc { font-size: 0.75em; color: rgba(255,255,255,0.3); margin-top: 4px; }
+    </style>
+</head>
+<body>
+<nav class="nav-bar">
+    <div class="nav-inner">
+        <a href="index.html" class="nav-logo">&#9679; <span>Pokemon</span>DX</a>
+        <button class="mobile-menu-btn" onclick="document.querySelector('.nav-links').classList.toggle('open')">&#9776;</button>
+        <ul class="nav-links">
+            <li><a href="index.html">首页</a></li>
+            <li><a href="pokedex.html">图鉴</a></li>
+            <li><a href="battle.html">对战</a></li>
+            <li><a href="type-chart.html">属性克制</a></li>
+            <li><a href="about.html" class="active">关于</a></li>
+            <li><a href="region.html">地区导览</a></li>
+        </ul>
+    </div>
+</nav>
+    <div class="page-container">
+        <h1 class="page-title"><span class="accent">关于</span>本站</h1>
+
+        <div class="glass about-section fade-in">
+            <h2>项目简介</h2>
+            <p>本站是《计算机基础》课程设计作业，主题为宝可梦图鉴网站。网站收录了关都地区 #001-#030 号宝可梦的完整信息，包括属性、特性、推荐性格、代表招式、进化链和图鉴描述。</p>
+            <p>网站支持在 PC 和手机端浏览，采用玻璃拟态(Glassmorphism)设计风格，兼顾美观与实用性。</p>
+        </div>
+
+        <div class="glass about-section fade-in">
+            <h2>网站结构（6页）</h2>
+            <ul>
+                <li><strong>index.html</strong> - 主页，导航中心，展示项目概览</li>
+                <li><strong>pokedex.html</strong> - 图鉴列表，30只宝可梦卡片，支持搜索和属性筛选</li>
+                <li><strong>detail.html</strong> - 宝可梦详情页，展示动图、技能、特性、性格</li>
+                <li><strong>battle.html</strong> - 回合制对战小游戏，含AI对手</li>
+                <li><strong>type-chart.html</strong> - 18种属性的完整克制关系表</li>
+                <li><strong>about.html</strong> - 关于页面，课程设计说明</li>
+            </ul>
+        </div>
+
+        <div class="glass about-section fade-in">
+            <h2>技术栈</h2>
+            <div class="tech-grid">
+                <div class="tech-item">
+                    <div class="name">HTML5</div>
+                    <div class="desc">页面结构</div>
+                </div>
+                <div class="tech-item">
+                    <div class="name">CSS3</div>
+                    <div class="desc">玻璃拟态样式</div>
+                </div>
+                <div class="tech-item">
+                    <div class="name">JavaScript</div>
+                    <div class="desc">交互逻辑</div>
+                </div>
+                <div class="tech-item">
+                    <div class="name">PokeAPI</div>
+                    <div class="desc">宝可梦图片源</div>
+                </div>
+                <div class="tech-item">
+                    <div class="name">GitHub Pages</div>
+                    <div class="desc">部署发布</div>
+                </div>
+                <div class="tech-item">
+                    <div class="name">VS Code</div>
+                    <div class="desc">开发工具</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="glass about-section fade-in">
+            <h2>设计特点</h2>
+            <ul>
+                <li><strong>响应式布局</strong> - 适配 PC、平板和手机浏览器</li>
+                <li><strong>深色主题</strong> - 减少视觉疲劳，突出内容</li>
+                <li><strong>玻璃拟态</strong> - 半透明毛玻璃效果，现代感强</li>
+                <li><strong>像素动图</strong> - 使用宝可梦官方 BW 世代动画精灵</li>
+                <li><strong>全中文</strong> - 宝可梦名称、属性、特性、招式、性格均使用中文</li>
+                <li><strong>纯静态</strong> - 数据硬编码，无需服务器，GitHub Pages 直接部署</li>
+            </ul>
+        </div>
+
+        <div class="glass about-section fade-in">
+            <h2>开发信息</h2>
+            <ul>
+                <li>课程：计算机基础（C语言程序设计）</li>
+                <li>院系：华中科技大学 计算机科学与技术学院</li>
+                <li>年级：2026级 大一</li>
+                <li>开发工具：Visual Studio Code</li>
+                <li>部署方式：GitHub Pages</li>
+            </ul>
+        </div>
+    </div>
+</body>
+</html>

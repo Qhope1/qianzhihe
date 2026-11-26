@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>宝可梦对战</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .select-area { text-align: center; margin-bottom: 30px; }
+        .select-area h2 { color: #fcd34d; margin-bottom: 16px; }
+        .pkm-select {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+            gap: 8px; max-width: 700px; margin: 0 auto 16px;
+        }
+        .select-card {
+            background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 10px; padding: 8px; text-align: center; cursor: pointer;
+            transition: all 0.3s;
+        }
+        .select-card:hover { background: rgba(255,255,255,0.08); transform: translateY(-2px); }
+        .select-card.selected { border-color: #fcd34d; background: rgba(252,211,77,0.1); }
+        .select-card img { width: 50px; height: 50px; image-rendering: pixelated; }
+        .select-card .sel-name { font-size: 0.7em; margin-top: 2px; }
+        .battle-area { display: none; }
+        .battle-field {
+            display: flex; justify-content: space-between; align-items: flex-start;
+            margin-bottom: 20px; gap: 10px;
+        }
+        .fighter {
+            flex: 1; text-align: center; border-radius: 16px; padding: 16px;
+        }
+        .fighter-img { width: 80px; height: 80px; margin: 0 auto 8px; }
+        .fighter-img img { max-width: 100%; image-rendering: pixelated; }
+        .fighter-name { font-weight: bold; margin-bottom: 6px; }
+        .hp-bar-wrap {
+            width: 100%; height: 14px; background: rgba(255,255,255,0.08);
+            border-radius: 7px; overflow: hidden; margin: 6px 0;
+        }
+        .hp-bar-fill { height: 100%; border-radius: 7px; transition: width 0.5s ease; }
+        .hp-text { font-size: 0.75em; color: rgba(255,255,255,0.4); }
+        .vs-label { font-size: 1.5em; color: rgba(255,255,255,0.2); padding-top: 40px; }
+        .shake { animation: shakeAnim 0.4s ease; }
+        @keyframes shakeAnim {
+            0%,100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            75% { transform: translateX(8px); }
+        }
+        .moves-grid {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px;
+        }
+        .move-btn {
+            padding: 14px 10px; border: none; border-radius: 10px; cursor: pointer;
+            font-size: 0.9em; color: #fff; transition: all 0.2s;
+            background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.08);
+        }
+        .move-btn:hover { background: rgba(255,255,255,0.18); transform: scale(1.03); }
+        .move-btn:disabled { opacity: 0.3; cursor: not-allowed; transform: none; }
+        .move-btn .m-type { font-size: 0.7em; opacity: 0.7; }
+        .battle-log {
+            background: rgba(0,0,0,0.3); border-radius: 10px; padding: 12px;
+            height: 140px; overflow-y: auto; font-size: 0.8em; line-height: 1.6;
+            margin-bottom: 16px;
+        }
+        .log-super { color: #ff6b6b; }
+        .log-resist { color: #88ccff; }
+        .log-normal { color: rgba(255,255,255,0.6); }
+        .result-overlay {
+            display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8);
+            justify-content: center; align-items: center; z-index: 200;
+        }
+        .result-box {
+            text-align: center; padding: 40px; border-radius: 20px;
+            background: linear-gradient(135deg, rgba(245,158,11,0.3), rgba(217,119,6,0.3));
+            border: 1px solid rgba(245,158,11,0.4);
+        }
+        .result-box h2 { font-size: 1.8em; margin-bottom: 10px; }
+        .ctrl-row { display: flex; gap: 10px; }
+        .ctrl-btn {
+            flex: 1; padding: 12px; border: none; border-radius: 10px;
+            cursor: pointer; font-size: 0.95em; color: #fff; transition: all 0.2s;
+        }
+        .ctrl-restart { background: rgba(255,107,107,0.3); border: 1px solid rgba(255,107,107,0.3); }
+        .ctrl-new { background: rgba(74,144,217,0.3); border: 1px solid rgba(74,144,217,0.3); }
+        .ctrl-btn:hover { filter: brightness(1.2); }
+    </style>
+</head>
+<body>
+<nav class="nav-bar">
+    <div class="nav-inner">
+        <a href="index.html" class="nav-logo">&#9679; <span>Pokemon</span>DX</a>
+        <button class="mobile-menu-btn" onclick="document.querySelector('.nav-links').classList.toggle('open')">&#9776;</button>
+        <ul class="nav-links">
+            <li><a href="index.html">首页</a></li>
+            <li><a href="pokedex.html">图鉴</a></li>
+            <li><a href="battle.html" class="active">对战</a></li>
+            <li><a href="type-chart.html">属性克制</a></li>
+            <li><a href="about.html">关于</a></li>
+            <li><a href="region.html">地区导览</a></li>
+        </ul>
+    </div>
+</nav>
+
+<div class="page-container">
+    <h1 class="page-title"><span class="accent">回合制</span>对战</h1>
+    <p class="page-subtitle">选择两只宝可梦，体验属性克制与策略对战</p>
+
+    <div class="select-area glass" id="selectArea" style="padding:24px;">
+        <h2>选择你的宝可梦</h2>
+        <div class="pkm-select" id="playerSelect"></div>
+        <h2 style="margin-top:16px;">选择对手的宝可梦</h2>
+        <div class="pkm-select" id="enemySelect"></div>
+        <button class="btn-primary" id="startBtn" onclick="startBattle()" style="margin-top:16px;display:none;">开始对战!</button>
+    </div>
+
+    <div class="battle-area" id="battleArea">
+        <div class="battle-field">
+            <div class="fighter glass" id="playerCard">
+                <div class="fighter-img"><img id="pImg" src="" alt=""></div>
+                <div class="fighter-name" id="pName"></div>
+                <div class="hp-bar-wrap"><div class="hp-bar-fill" id="pHpBar" style="width:100%;background:#4ade80;"></div></div>
+                <div class="hp-text" id="pHpText"></div>
+            </div>
+            <div class="vs-label">VS</div>
+            <div class="fighter glass" id="enemyCard">
+                <div class="fighter-img"><img id="eImg" src="" alt=""></div>
+                <div class="fighter-name" id="eName"></div>
+                <div class="hp-bar-wrap"><div class="hp-bar-fill" id="eHpBar" style="width:100%;background:#f87171;"></div></div>
+                <div class="hp-text" id="eHpText"></div>
+            </div>
+        </div>
+        <div class="moves-grid" id="movesGrid"></div>
+        <div class="battle-log" id="battleLog"></div>
+        <div class="ctrl-row">
+            <button class="ctrl-btn ctrl-restart" onclick="resetToSelect()">重新选择</button>
+            <button class="ctrl-btn ctrl-new" onclick="restartBattle()">重新开始</button>
+        </div>
+    </div>
+</div>
+
+<div class="result-overlay" id="resultOverlay">
+    <div class="result-box">
+        <h2 id="resultTitle"></h2>
+        <p id="resultDesc" style="color:rgba(255,255,255,0.5);margin-bottom:20px;"></p>
+        <button class="btn-primary" onclick="closeResult()">继续</button>
+    </div>
+</div>
+
+<script src="js/data.js"></script>
+<script>
+var playerPkm = null, enemyPkm = null;
+var playerHP = 0, enemyHP = 0, playerMaxHP = 0, enemyMaxHP = 0;
+var inBattle = false;
+
+function buildSelect() {
+    var areas = [
+        { el: document.getElementById('playerSelect'), type: 'player', pkm: null },
+        { el: document.getElementById('enemySelect'), type: 'enemy', pkm: null }
+    ];
+    areas.forEach(function(area) {
+        area.el.innerHTML = '';
+        POKEMON_DATA.forEach(function(p) {
+            var div = document.createElement('div');
+            div.className = 'select-card';
+            div.innerHTML = spriteImgTag(p.id, { animated: false, alt: p.name, extra: 'loading="lazy"' }) + '<div class="sel-name">' + p.name + '</div>';
+            div.onclick = function() {
+                area.el.querySelectorAll('.select-card').forEach(function(c) { c.classList.remove('selected'); });
+                div.classList.add('selected');
+                if (area.type === 'player') playerPkm = p;
+                else enemyPkm = p;
+                if (playerPkm && enemyPkm) document.getElementById('startBtn').style.display = 'inline-block';
+            };
+            area.el.appendChild(div);
+        });
+    });
+}
+
+function startBattle() {
+    if (!playerPkm || !enemyPkm) return;
+    document.getElementById('selectArea').style.display = 'none';
+    document.getElementById('battleArea').style.display = 'block';
+    initBattle();
+}
+
+function initBattle() {
+    playerMaxHP = playerPkm.stats.hp * 3;
+    enemyMaxHP = enemyPkm.stats.hp * 3;
+    playerHP = playerMaxHP;
+    enemyHP = enemyMaxHP;
+    inBattle = true;
+    document.getElementById('battleLog').innerHTML = '';
+    addLog('对战开始! ' + playerPkm.name + ' vs ' + enemyPkm.name + '!', 'normal');
+    updateUI();
+    renderMoves();
+}
+
+function updateUI() {
+    setSpriteTo(document.getElementById('pImg'), playerPkm.id, true);
+    setSpriteTo(document.getElementById('eImg'), enemyPkm.id, true);
+    document.getElementById('pName').textContent = playerPkm.name;
+    document.getElementById('eName').textContent = enemyPkm.name;
+    var pPct = Math.max(0, playerHP / playerMaxHP * 100);
+    var ePct = Math.max(0, enemyHP / enemyMaxHP * 100);
+    document.getElementById('pHpBar').style.width = pPct + '%';
+    document.getElementById('pHpBar').style.background = pPct > 50 ? '#4ade80' : pPct > 25 ? '#fbbf24' : '#f87171';
+    document.getElementById('eHpBar').style.width = ePct + '%';
+    document.getElementById('eHpBar').style.background = ePct > 50 ? '#4ade80' : ePct > 25 ? '#fbbf24' : '#f87171';
+    document.getElementById('pHpText').textContent = playerHP + ' / ' + playerMaxHP;
+    document.getElementById('eHpText').textContent = enemyHP + ' / ' + enemyMaxHP;
+}
+
+function renderMoves() {
+    var grid = document.getElementById('movesGrid');
+    grid.innerHTML = '';
+    playerPkm.moves.forEach(function(m) {
+        var btn = document.createElement('button');
+        btn.className = 'move-btn';
+        btn.style.borderLeft = '3px solid ' + getTypeColor(m.type);
+        btn.innerHTML = m.name + '<br><span class="m-type">' + TYPE_MAP[m.type] + ' | ' + m.cat + ' | 威力' + m.power + '</span>';
+        btn.onclick = function() { if (inBattle) doPlayerTurn(m); };
+        grid.appendChild(btn);
+    });
+}
+
+function addLog(msg, cls) {
+    var log = document.getElementById('battleLog');
+    log.innerHTML += '<div class="log-' + cls + '">' + msg + '</div>';
+    log.scrollTop = log.scrollHeight;
+}
+
+function calcDamage(attacker, defender, move) {
+    if (move.cat === '变化' || move.power === '-') {
+        return Math.floor(Math.random() * 10) + 5;
+    }
+    var atk = Math.max(attacker.stats.atk, attacker.stats.spa);
+    var def = Math.max(defender.stats.def, defender.stats.spd);
+    var level = 50;
+    var eff = 1;
+    if (defender.types.length > 0 && TYPE_CHART[move.type]) {
+        defender.types.forEach(function(dt) {
+            eff *= (TYPE_CHART[move.type][dt] !== undefined) ? TYPE_CHART[move.type][dt] : 1;
+        });
+    }
+    var stab = (attacker.types.indexOf(move.type) >= 0) ? 1.5 : 1;
+    var rand = 0.85 + Math.random() * 0.15;
+    var dmg = Math.floor(((2 * level / 5 + 2) * move.power * atk / def / 50 + 2) * eff * stab * rand);
+    return Math.max(1, dmg);
+}
+
+function doPlayerTurn(move) {
+    if (!inBattle) return;
+    inBattle = false;
+    var dmg = calcDamage(playerPkm, enemyPkm, move);
+    var eff = 1;
+    enemyPkm.types.forEach(function(dt) {
+        eff *= (TYPE_CHART[move.type] && TYPE_CHART[move.type][dt] !== undefined) ? TYPE_CHART[move.type][dt] : 1;
+    });
+    enemyHP -= dmg;
+    if (enemyHP < 0) enemyHP = 0;
+    var effMsg = '';
+    if (eff >= 2) { effMsg = ' 效果绝佳!'; addLog(playerPkm.name + ' 使用了 ' + move.name + '! 造成 ' + dmg + ' 点伤害!' + effMsg, 'super'); }
+    else if (eff > 0 && eff < 1) { effMsg = ' 效果不太好...'; addLog(playerPkm.name + ' 使用了 ' + move.name + '! 造成 ' + dmg + ' 点伤害.' + effMsg, 'resist'); }
+    else if (eff === 0) { addLog(playerPkm.name + ' 使用了 ' + move.name + '! 但没有效果!', 'resist'); }
+    else { addLog(playerPkm.name + ' 使用了 ' + move.name + '! 造成 ' + dmg + ' 点伤害.', 'normal'); }
+    document.getElementById('enemyCard').classList.add('shake');
+    setTimeout(function() { document.getElementById('enemyCard').classList.remove('shake'); }, 500);
+    updateUI();
+    if (enemyHP <= 0) { setTimeout(function() { showResult(true); }, 800); return; }
+    setTimeout(doEnemyTurn, 1200);
+}
+
+function doEnemyTurn() {
+    var moves = enemyPkm.moves;
+    var move = moves[Math.floor(Math.random() * moves.length)];
+    var dmg = calcDamage(enemyPkm, playerPkm, move);
+    var eff = 1;
+    playerPkm.types.forEach(function(dt) {
+        eff *= (TYPE_CHART[move.type] && TYPE_CHART[move.type][dt] !== undefined) ? TYPE_CHART[move.type][dt] : 1;
+    });
+    playerHP -= dmg;
+    if (playerHP < 0) playerHP = 0;
+    if (eff >= 2) addLog(enemyPkm.name + ' 使用了 ' + move.name + '! 造成 ' + dmg + ' 点伤害! 效果绝佳!', 'super');
+    else if (eff > 0 && eff < 1) addLog(enemyPkm.name + ' 使用了 ' + move.name + '! 造成 ' + dmg + ' 点伤害. 效果不太好...', 'resist');
+    else addLog(enemyPkm.name + ' 使用了 ' + move.name + '! 造成 ' + dmg + ' 点伤害.', 'normal');
+    document.getElementById('playerCard').classList.add('shake');
+    setTimeout(function() { document.getElementById('playerCard').classList.remove('shake'); }, 500);
+    updateUI();
+    if (playerHP <= 0) { setTimeout(function() { showResult(false); }, 800); return; }
+    inBattle = true;
+}
+
+function showResult(won) {
+    var title = document.getElementById('resultTitle');
+    var desc = document.getElementById('resultDesc');
+    if (won) { title.textContent = '你赢了!'; desc.textContent = playerPkm.name + ' 击败了 ' + enemyPkm.name + '!'; }
+    else { title.textContent = '你输了...'; desc.textContent = enemyPkm.name + ' 击败了 ' + playerPkm.name + '...'; }
+    document.getElementById('resultOverlay').style.display = 'flex';
+}
+function closeResult() { document.getElementById('resultOverlay').style.display = 'none'; initBattle(); }
+function restartBattle() { initBattle(); }
+function resetToSelect() {
+    document.getElementById('selectArea').style.display = 'block';
+    document.getElementById('battleArea').style.display = 'none';
+}
+buildSelect();
+</script>
+</body>
+</html>

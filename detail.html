@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>宝可梦详情</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .detail-wrap { max-width: 900px; margin: 0 auto; }
+        .detail-top {
+            display: flex; flex-wrap: wrap; gap: 30px; margin-bottom: 24px;
+            border-radius: 20px; padding: 30px;
+        }
+        .detail-img-box {
+            width: 180px; height: 180px; flex-shrink: 0;
+            border-radius: 16px; display: flex; align-items: center; justify-content: center;
+            background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06);
+        }
+        .detail-img-box img { max-width: 90%; max-height: 90%; image-rendering: pixelated; }
+        .detail-info { flex: 1; min-width: 250px; }
+        .detail-info h1 { font-size: 1.8em; margin-bottom: 4px; }
+        .detail-num { color: #fcd34d; opacity: 0.6; font-family: monospace; font-size: 1.2em; }
+        .detail-types { display: flex; gap: 8px; margin: 10px 0 16px; }
+        .detail-types .type-badge { font-size: 0.85em; padding: 5px 14px; }
+        .info-row {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px;
+        }
+        .info-cell {
+            background: rgba(255,255,255,0.03); border-radius: 10px; padding: 10px 14px;
+        }
+        .info-cell .label { font-size: 0.7em; color: rgba(255,255,255,0.3); margin-bottom: 2px; }
+        .info-cell .value { font-size: 0.9em; }
+        .flavor-box {
+            background: rgba(255,255,255,0.03); border-radius: 10px; padding: 12px 16px;
+            font-size: 0.85em; color: rgba(255,255,255,0.6); line-height: 1.7;
+            border-left: 3px solid #fcd34d;
+        }
+        .section { margin-bottom: 24px; border-radius: 16px; padding: 24px; }
+        .section h2 { color: #fcd34d; font-size: 1em; margin-bottom: 14px; }
+        .stat-row { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
+        .stat-label { width: 50px; font-size: 0.8em; color: rgba(255,255,255,0.4); }
+        .stat-bar-bg { flex: 1; height: 10px; background: rgba(255,255,255,0.05); border-radius: 5px; overflow: hidden; }
+        .stat-bar { height: 100%; border-radius: 5px; transition: width 0.6s ease; }
+        .stat-val { width: 35px; font-size: 0.8em; text-align: right; }
+        .ability-list { display: flex; flex-wrap: wrap; gap: 8px; }
+        .ability-tag {
+            background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 8px; padding: 6px 14px; font-size: 0.85em;
+        }
+        .nature-list { display: flex; flex-wrap: wrap; gap: 8px; }
+        .nature-tag {
+            background: rgba(252,211,77,0.1); border: 1px solid rgba(252,211,77,0.2);
+            border-radius: 8px; padding: 6px 14px; font-size: 0.85em; color: #fcd34d;
+        }
+        .nature-desc { font-size: 0.7em; color: rgba(255,255,255,0.3); }
+        .evo-chain { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .evo-item { text-align: center; }
+        .evo-item img { width: 60px; height: 60px; image-rendering: pixelated; }
+        .evo-item .evo-name { font-size: 0.75em; margin-top: 4px; }
+        .evo-arrow { font-size: 1.5em; color: rgba(255,255,255,0.2); }
+        .evo-current { border: 2px solid #fcd34d; border-radius: 12px; padding: 4px; }
+        .nav-btns {
+            display: flex; justify-content: space-between; margin-top: 24px; padding: 0 10px;
+        }
+        .nav-btns a { color: rgba(255,255,255,0.4); text-decoration: none; font-size: 0.9em; transition: color 0.3s; }
+        .nav-btns a:hover { color: #fcd34d; }
+    </style>
+</head>
+<body>
+<nav class="nav-bar">
+    <div class="nav-inner">
+        <a href="index.html" class="nav-logo">&#9679; <span>Pokemon</span>DX</a>
+        <button class="mobile-menu-btn" onclick="document.querySelector('.nav-links').classList.toggle('open')">&#9776;</button>
+        <ul class="nav-links">
+            <li><a href="index.html">首页</a></li>
+            <li><a href="pokedex.html" class="active">图鉴</a></li>
+            <li><a href="battle.html">对战</a></li>
+            <li><a href="type-chart.html">属性克制</a></li>
+            <li><a href="about.html">关于</a></li>
+            <li><a href="region.html">地区导览</a></li>
+        </ul>
+    </div>
+</nav>
+    <div class="page-container detail-wrap">
+        <div id="detailContent">
+            <p style="text-align:center;padding:60px;color:rgba(255,255,255,0.3);">加载中...</p>
+        </div>
+    </div>
+
+    <script src="js/data.js"></script>
+    <script>
+    function getQueryParam(key) {
+        var params = new URLSearchParams(window.location.search);
+        return params.get(key);
+    }
+
+    function renderDetail() {
+        var id = parseInt(getQueryParam('id'));
+        if (!id || isNaN(id)) id = 1;
+        var p = getPokemonById(id);
+        if (!p) {
+            document.getElementById('detailContent').innerHTML =
+                '<p style="text-align:center;padding:60px;color:rgba(255,255,255,0.3);">未找到编号 #' + id + ' 的宝可梦（本站收录 #1-#30）</p>';
+            return;
+        }
+        document.title = p.name + ' - 宝可梦图鉴';
+
+        var typesHtml = p.types.map(function(t) {
+            return '<span class="type-badge type-' + t + '">' + TYPE_MAP[t] + '</span>';
+        }).join('');
+
+        var abilitiesHtml = p.abilities.map(function(a) {
+            return '<span class="ability-tag">' + a + '</span>';
+        }).join('');
+
+        var naturesHtml = p.natures.map(function(n) {
+            var parts = n.split('(');
+            return '<span class="nature-tag">' + parts[0] + '<br><span class="nature-desc">' + (parts[1] || '').replace(')','') + '</span></span>';
+        }).join('');
+
+        // 种族值条
+        var statsOrder = [['hp','HP'],['atk','攻击'],['def','防御'],['spa','特攻'],['spd','特防'],['spe','速度']];
+        var maxVal = 160;
+        var statsHtml = statsOrder.map(function(s) {
+            var val = p.stats[s[0]];
+            var pct = Math.round((val / maxVal) * 100);
+            var color = pct > 65 ? '#4ade80' : pct > 40 ? '#fbbf24' : '#f87171';
+            return '<div class="stat-row"><span class="stat-label">' + s[1] + '</span>' +
+                '<div class="stat-bar-bg"><div class="stat-bar" style="width:' + pct + '%;background:' + color + ';"></div></div>' +
+                '<span class="stat-val">' + val + '</span></div>';
+        }).join('');
+        var total = p.stats.hp + p.stats.atk + p.stats.def + p.stats.spa + p.stats.spd + p.stats.spe;
+        statsHtml += '<div style="text-align:right;font-size:0.8em;color:rgba(255,255,255,0.3);margin-top:8px;">种族值合计: <strong style="color:#fcd34d;">' + total + '</strong></div>';
+
+        // 招式表
+        var movesHtml = p.moves.map(function(m) {
+            return '<tr>' +
+                '<td style="font-weight:500;">' + m.name + '</td>' +
+                '<td><span class="type-badge type-' + m.type + '" style="font-size:0.7em;">' + TYPE_MAP[m.type] + '</span></td>' +
+                '<td style="color:rgba(255,255,255,0.5);">' + m.cat + '</td>' +
+                '<td>' + m.power + '</td>' +
+                '<td>' + m.acc + '</td>' +
+                '<td>' + m.pp + '</td></tr>';
+        }).join('');
+
+        // 进化链
+        var evoHtml = '';
+        p.evolution.forEach(function(eid, idx) {
+            var ep = getPokemonById(eid);
+            if (idx > 0) evoHtml += '<span class="evo-arrow">&#8594;</span>';
+            var cls = (eid === p.id) ? 'evo-item evo-current' : 'evo-item';
+            if (ep) {
+                evoHtml += '<div class="' + cls + '">' + spriteImgTag(eid, { animated: false, alt: ep.name }) +
+                    '<div class="evo-name">' + ep.name + '</div></div>';
+            } else {
+                evoHtml += '<div class="' + cls + '">' + spriteImgTag(eid, { animated: false, alt: '#' + eid }) +
+                    '<div class="evo-name">#' + String(eid).padStart(3,'0') + '</div></div>';
+            }
+        });
+
+        // 上一页/下一页
+        var prevLink = p.id > 1 ? '<a href="detail.html?id=' + (p.id-1) + '">&#8592; #0' + String(p.id-1).padStart(2,'0') + '</a>' : '<span></span>';
+        var nextLink = p.id < 30 ? '<a href="detail.html?id=' + (p.id+1) + '">#0' + String(p.id+1).padStart(2,'0') + ' &#8594;</a>' : '<span></span>';
+
+        var html =
+            '<div class="glass detail-top">' +
+                '<div class="detail-img-box">' +
+                    spriteImgTag(p.id, { alt: p.name }) +
+                '</div>' +
+                '<div class="detail-info">' +
+                    '<div class="detail-num">#' + String(p.id).padStart(3,'0') + '</div>' +
+                    '<h1>' + p.name + '</h1>' +
+                    '<div class="detail-types">' + typesHtml + '</div>' +
+                    '<div class="info-row">' +
+                        '<div class="info-cell"><div class="label">身高</div><div class="value">' + p.height.toFixed(1) + ' m</div></div>' +
+                        '<div class="info-cell"><div class="label">体重</div><div class="value">' + p.weight.toFixed(1) + ' kg</div></div>' +
+                        '<div class="info-cell"><div class="label">英文名</div><div class="value">' + p.en + '</div></div>' +
+                        '<div class="info-cell"><div class="label">分类</div><div class="value">关都地区</div></div>' +
+                    '</div>' +
+                    '<div class="flavor-box">' + p.flavor + '</div>' +
+                '</div>' +
+            '</div>' +
+
+            '<div class="glass section">' +
+                '<h2>种族值</h2>' + statsHtml +
+            '</div>' +
+
+            '<div class="glass section">' +
+                '<h2>特性</h2>' +
+                '<div class="ability-list">' + abilitiesHtml + '</div>' +
+            '</div>' +
+
+            '<div class="glass section">' +
+                '<h2>推荐性格</h2>' +
+                '<div class="nature-list">' + naturesHtml + '</div>' +
+                '<p style="font-size:0.75em;color:rgba(255,255,255,0.25);margin-top:10px;">* 性格会提升一项能力，同时降低另一项。括号内为增减说明。</p>' +
+            '</div>' +
+
+            '<div class="glass section">' +
+                '<h2>代表招式</h2>' +
+                '<div style="overflow-x:auto;">' +
+                '<table class="data-table">' +
+                '<thead><tr><th>招式</th><th>属性</th><th>分类</th><th>威力</th><th>命中</th><th>PP</th></tr></thead>' +
+                '<tbody>' + movesHtml + '</tbody></table></div>' +
+            '</div>' +
+
+            '<div class="glass section">' +
+                '<h2>进化链</h2>' +
+                '<div class="evo-chain">' + evoHtml + '</div>' +
+            '</div>' +
+
+            '<div class="nav-btns">' + prevLink + nextLink + '</div>';
+
+        document.getElementById('detailContent').innerHTML = html;
+    }
+
+    renderDetail();
+    </script>
+</body>
+</html>

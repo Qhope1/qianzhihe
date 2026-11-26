@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="PokemonDX —— 关都地区 #001-#030 宝可梦图鉴、属性克制表与回合制对战模拟器。华中科技大学计算机基础课程设计。">
+    <title>PokemonDX · 宝可梦图鉴</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        :root {
+            --gold: #fcd34d;
+            --gold-soft: rgba(252, 211, 77, 0.14);
+            --line: rgba(255, 255, 255, 0.08);
+        }
+
+        /* ---------- 背景：极光 + 星尘 ---------- */
+        .aurora {
+            position: fixed; inset: -20%;
+            z-index: -2; pointer-events: none;
+            background:
+                radial-gradient(45% 38% at 22% 18%, rgba(99, 102, 241, 0.32), transparent 62%),
+                radial-gradient(40% 34% at 78% 12%, rgba(56, 189, 248, 0.20), transparent 64%),
+                radial-gradient(48% 40% at 62% 78%, rgba(168, 85, 247, 0.22), transparent 66%),
+                radial-gradient(36% 30% at 12% 82%, rgba(252, 211, 77, 0.14), transparent 64%);
+            filter: blur(20px) saturate(1.1);
+            animation: drift 26s ease-in-out infinite alternate;
+        }
+        @keyframes drift {
+            0%   { transform: translate3d(0, 0, 0) scale(1); }
+            100% { transform: translate3d(-3%, 2%, 0) scale(1.08); }
+        }
+        .dust { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+        .dust i {
+            position: absolute; display: block; border-radius: 50%;
+            background: rgba(255, 255, 255, 0.55);
+            animation: floatUp linear infinite;
+        }
+        @keyframes floatUp {
+            0%   { transform: translateY(0) scale(0.8); opacity: 0; }
+            15%  { opacity: 0.8; }
+            100% { transform: translateY(-110vh) scale(1.1); opacity: 0; }
+        }
+
+        /* ---------- 首屏 ---------- */
+        .hero {
+            position: relative;
+            max-width: 1200px; margin: 0 auto;
+            padding: 76px 20px 40px;
+            display: grid; grid-template-columns: 1.15fr 0.85fr;
+            gap: 30px; align-items: center;
+        }
+        .badge {
+            display: inline-flex; align-items: center; gap: 8px;
+            font-size: 0.75em; letter-spacing: 0.08em;
+            color: rgba(255, 255, 255, 0.62);
+            border: 1px solid var(--line);
+            background: rgba(255, 255, 255, 0.03);
+            padding: 7px 14px; border-radius: 999px;
+            backdrop-filter: blur(8px);
+        }
+        .badge b { color: var(--gold); font-weight: 600; }
+        .hero h1 {
+            font-size: clamp(2.4em, 5.4vw, 4.2em);
+            line-height: 1.06; margin: 20px 0 14px;
+            letter-spacing: -0.02em;
+            background: linear-gradient(120deg, #ffffff 18%, var(--gold) 52%, #ffb86b 82%);
+            -webkit-background-clip: text; background-clip: text;
+            color: transparent;
+        }
+        .hero h1 small {
+            display: block; font-size: 0.3em; letter-spacing: 0.34em;
+            color: rgba(255, 255, 255, 0.38);
+            -webkit-text-fill-color: rgba(255, 255, 255, 0.38);
+            margin-top: 14px;
+        }
+        .hero-lead {
+            color: rgba(255, 255, 255, 0.52); font-size: 1.02em; line-height: 1.9;
+            max-width: 520px; margin-bottom: 26px;
+        }
+        .hero-lead b { color: var(--gold); font-weight: 600; }
+        .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+        .btn-ghost {
+            display: inline-block; padding: 10px 24px; border-radius: 10px;
+            border: 1px solid var(--line); color: rgba(255, 255, 255, 0.7);
+            text-decoration: none; font-size: 0.95em; transition: all 0.3s;
+            background: rgba(255, 255, 255, 0.02);
+        }
+        .btn-ghost:hover { border-color: rgba(252, 211, 77, 0.4); color: var(--gold); transform: translateY(-2px); }
+
+        /* 右侧：旋转光环 + 精灵 */
+        .hero-art { position: relative; display: grid; place-items: center; min-height: 360px; }
+        .hero-ring {
+            position: absolute; width: 320px; height: 320px; border-radius: 50%;
+            border: 1px dashed rgba(252, 211, 77, 0.24);
+            animation: spin 30s linear infinite;
+        }
+        .hero-ring::after {
+            content: ""; position: absolute; top: -5px; left: 50%;
+            width: 10px; height: 10px; border-radius: 50%;
+            background: var(--gold); box-shadow: 0 0 16px var(--gold);
+        }
+        .hero-ring.r2 {
+            width: 240px; height: 240px; border-style: solid;
+            border-color: rgba(255, 255, 255, 0.06);
+            animation-direction: reverse; animation-duration: 22s;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .hero-glow {
+            position: absolute; width: 260px; height: 260px; border-radius: 50%;
+            background: radial-gradient(circle, rgba(252, 211, 77, 0.22), transparent 68%);
+            filter: blur(8px);
+        }
+        .hero-sprite { position: relative; width: 200px; height: 200px; }
+        .hero-sprite img {
+            width: 100%; height: 100%; object-fit: contain;
+            image-rendering: pixelated;
+            filter: drop-shadow(0 14px 28px rgba(0, 0, 0, 0.45));
+        }
+
+        /* ---------- 数字条 ---------- */
+        .stats {
+            max-width: 1200px; margin: 8px auto 0; padding: 0 20px;
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+        }
+        .stat {
+            text-align: center; padding: 22px 10px; border-radius: 16px;
+            border: 1px solid var(--line); background: rgba(255, 255, 255, 0.025);
+            backdrop-filter: blur(10px);
+        }
+        .stat .num {
+            font-size: 1.9em; font-weight: 700; color: var(--gold);
+            font-variant-numeric: tabular-nums; letter-spacing: 0.02em;
+        }
+        .stat .label { font-size: 0.76em; color: rgba(255, 255, 255, 0.34); margin-top: 6px; letter-spacing: 0.06em; }
+
+        /* ---------- 板块标题 ---------- */
+        .section-head {
+            max-width: 1200px; margin: 64px auto 18px; padding: 0 20px;
+            display: flex; align-items: baseline; justify-content: space-between; gap: 16px;
+        }
+        .section-head h2 { font-size: 1.5em; letter-spacing: 0.01em; }
+        .section-head h2 em { color: var(--gold); font-style: normal; }
+        .section-head span { font-size: 0.78em; color: rgba(255, 255, 255, 0.3); letter-spacing: 0.14em; }
+
+        /* ---------- 功能卡 ---------- */
+        .feature-grid {
+            max-width: 1200px; margin: 0 auto; padding: 0 20px;
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px;
+        }
+        .feature {
+            position: relative; overflow: hidden;
+            display: block; text-decoration: none; color: inherit;
+            padding: 26px 22px; border-radius: 18px;
+            border: 1px solid var(--line); background: rgba(255, 255, 255, 0.028);
+            backdrop-filter: blur(12px);
+            transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.4s, box-shadow 0.4s;
+        }
+        .feature::before {
+            content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity 0.4s;
+            background: radial-gradient(120% 80% at 12% 0%, rgba(252, 211, 77, 0.12), transparent 62%);
+        }
+        .feature:hover { transform: translateY(-6px); border-color: rgba(252, 211, 77, 0.28); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.38); }
+        .feature:hover::before { opacity: 1; }
+        .feature .ico {
+            width: 46px; height: 46px; border-radius: 14px;
+            display: grid; place-items: center; font-size: 1.4em;
+            background: var(--gold-soft); border: 1px solid rgba(252, 211, 77, 0.22);
+            margin-bottom: 16px;
+        }
+        .feature h3 { font-size: 1.06em; margin-bottom: 8px; color: #fff; }
+        .feature p { font-size: 0.83em; line-height: 1.75; color: rgba(255, 255, 255, 0.42); }
+        .feature .go {
+            margin-top: 16px; font-size: 0.78em; color: var(--gold);
+            letter-spacing: 0.1em; opacity: 0.7; transition: opacity 0.3s, transform 0.3s;
+        }
+        .feature:hover .go { opacity: 1; transform: translateX(4px); }
+
+        /* ---------- 御三家 ---------- */
+        .starters {
+            max-width: 1200px; margin: 0 auto; padding: 0 20px;
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;
+        }
+        .starter {
+            position: relative; padding: 30px 18px 24px; border-radius: 18px;
+            text-align: center; text-decoration: none; color: inherit;
+            border: 1px solid var(--line);
+            background: linear-gradient(160deg, rgba(255,255,255,0.05), rgba(255,255,255,0.012));
+            backdrop-filter: blur(10px); transition: all 0.35s;
+        }
+        .starter:hover { transform: translateY(-5px); border-color: rgba(252, 211, 77, 0.3); }
+        .starter .sp { width: 96px; height: 96px; margin: 0 auto 14px; }
+        .starter .sp img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+        .starter .nm { font-weight: 600; letter-spacing: 0.04em; }
+        .starter .tp { font-size: 0.76em; color: rgba(255, 255, 255, 0.35); margin-top: 6px; letter-spacing: 0.1em; }
+        .starter .tag {
+            position: absolute; top: 14px; left: 14px; font-size: 0.68em;
+            color: var(--gold); border: 1px solid rgba(252, 211, 77, 0.3);
+            background: var(--gold-soft); padding: 3px 9px; border-radius: 999px;
+            letter-spacing: 0.08em;
+        }
+
+        /* ---------- 页脚 ---------- */
+        .site-footer {
+            max-width: 1200px; margin: 70px auto 0; padding: 28px 20px 40px;
+            border-top: 1px solid var(--line);
+            display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+            font-size: 0.78em; color: rgba(255, 255, 255, 0.28); line-height: 1.9;
+        }
+        .site-footer b { color: rgba(255, 255, 255, 0.5); font-weight: 500; }
+
+        /* ---------- 进场动画 ---------- */
+        .reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1); }
+        .reveal.in { opacity: 1; transform: none; }
+
+        /* ---------- 响应式 ---------- */
+        @media (max-width: 900px) {
+            .hero { grid-template-columns: 1fr; padding-top: 48px; }
+            .hero-art { min-height: 300px; order: -1; }
+            .stats { grid-template-columns: repeat(2, 1fr); }
+            .starters { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 560px) {
+            .hero-art { min-height: 240px; }
+            .hero-ring { width: 240px; height: 240px; }
+            .hero-ring.r2 { width: 180px; height: 180px; }
+            .hero-sprite { width: 150px; height: 150px; }
+        }
+    </style>
+</head>
+<body>
+<div class="aurora"></div>
+<div class="dust" id="dust"></div>
+
+<nav class="nav-bar">
+    <div class="nav-inner">
+        <a href="index.html" class="nav-logo">&#9679; <span>Pokemon</span>DX</a>
+        <button class="mobile-menu-btn" onclick="document.querySelector('.nav-links').classList.toggle('open')">&#9776;</button>
+        <ul class="nav-links">
+            <li><a href="index.html" class="active">首页</a></li>
+            <li><a href="pokedex.html">图鉴</a></li>
+            <li><a href="battle.html">对战</a></li>
+            <li><a href="type-chart.html">属性克制</a></li>
+            <li><a href="about.html">关于</a></li>
+            <li><a href="region.html">地区导览</a></li>
+        </ul>
+    </div>
+</nav>
+
+<header class="hero">
+    <div>
+        <span class="badge">华中科技大学 · <b>计算机基础课程设计</b></span>
+        <h1>PokemonDX
+            <small>关都地区 · 图鉴计划</small>
+        </h1>
+        <p class="hero-lead">
+            从 <b>#001 妙蛙种子</b> 到 <b>#030 尼多后</b>，收录三十只关都伙伴。
+            查图鉴、看属性克制、打一场回合制对战——一个用 <b>HTML + CSS + JavaScript</b> 手写出来的像素世界。
+        </p>
+        <div class="hero-actions">
+            <a href="pokedex.html" class="btn-primary">进入图鉴 &nbsp;&#8594;</a>
+            <a href="region.html" class="btn-ghost">打开关都地图</a>
+        </div>
+    </div>
+
+    <div class="hero-art">
+        <div class="hero-glow"></div>
+        <div class="hero-ring"></div>
+        <div class="hero-ring r2"></div>
+        <div class="hero-sprite float-anim">
+            <img id="heroSprite" alt="皮卡丘"
+                 src="https://cdn.jsdelivr.net/gh/PokeAPI/sprites@master/sprites/pokemon/versions/generation-v/black-white/animated/25.gif">
+        </div>
+    </div>
+</header>
+
+<section class="stats reveal">
+    <div class="stat"><div class="num" data-count="30">0</div><div class="label">收录宝可梦</div></div>
+    <div class="stat"><div class="num" data-count="18">0</div><div class="label">属性种类</div></div>
+    <div class="stat"><div class="num" data-count="151">0</div><div class="label">关都总数</div></div>
+    <div class="stat"><div class="num" data-count="6">0</div><div class="label">页面模块</div></div>
+</section>
+
+<div class="section-head reveal">
+    <h2>想先看<em>哪一页</em>？</h2>
+    <span>F E A T U R E S</span>
+</div>
+<section class="feature-grid">
+    <a href="pokedex.html" class="feature reveal">
+        <div class="ico">&#128218;</div>
+        <h3>宝可梦图鉴</h3>
+        <p>三十只关都宝可梦，支持按名字、编号、属性检索，点进去看种族值、招式与进化链。</p>
+        <div class="go">进入图鉴 &#8594;</div>
+    </a>
+    <a href="battle.html" class="feature reveal">
+        <div class="ico">&#9876;</div>
+        <h3>对战模拟器</h3>
+        <p>选两只上场，回合制对拼。属性克制、本系加成、随机浮动，伤害是真的算出来的。</p>
+        <div class="go">开始对战 &#8594;</div>
+    </a>
+    <a href="type-chart.html" class="feature reveal">
+        <div class="ico">&#9889;</div>
+        <h3>属性克制表</h3>
+        <p>十八种属性两两相乘，谁克谁、谁免疫谁，一张表查到底。</p>
+        <div class="go">查看克制 &#8594;</div>
+    </a>
+    <a href="region.html" class="feature reveal">
+        <div class="ico">&#128506;</div>
+        <h3>地区导览</h3>
+        <p>关都十座城镇，标点亮在地图上，点一下就知道那儿有什么、栖息着谁。</p>
+        <div class="go">打开地图 &#8594;</div>
+    </a>
+</section>
+
+<div class="section-head reveal">
+    <h2>选一个<em>出发伙伴</em></h2>
+    <span>S T A R T E R S</span>
+</div>
+<section class="starters">
+    <a href="detail.html?id=1" class="starter reveal">
+        <span class="tag">草</span>
+        <div class="sp"><img alt="妙蛙种子" data-sprite="1" data-animated="false"></div>
+        <div class="nm">妙蛙种子</div>
+        <div class="tp">GRASS / POISON</div>
+    </a>
+    <a href="detail.html?id=4" class="starter reveal">
+        <span class="tag">火</span>
+        <div class="sp"><img alt="小火龙" data-sprite="4" data-animated="false"></div>
+        <div class="nm">小火龙</div>
+        <div class="tp">FIRE</div>
+    </a>
+    <a href="detail.html?id=7" class="starter reveal">
+        <span class="tag">水</span>
+        <div class="sp"><img alt="杰尼龟" data-sprite="7" data-animated="false"></div>
+        <div class="nm">杰尼龟</div>
+        <div class="tp">WATER</div>
+    </a>
+</section>
+
+<footer class="site-footer">
+    <div>
+        <b>PokemonDX</b> · 计算机基础课程设计<br>
+        华中科技大学 计算机科学与技术学院 · 2026
+    </div>
+    <div style="text-align:right;">
+        数据来源 <b>PokeAPI</b> · 精灵图 <b>jsDelivr CDN</b><br>
+        HTML + CSS + JavaScript 手写 · 无框架
+    </div>
+</footer>
+
+<script>
+/* ---------- 星尘 ---------- */
+(function () {
+    var dust = document.getElementById('dust');
+    var n = window.innerWidth < 700 ? 18 : 34;
+    for (var i = 0; i < n; i++) {
+        var d = document.createElement('i');
+        var size = (Math.random() * 3 + 1).toFixed(1);
+        d.style.width = size + 'px';
+        d.style.height = size + 'px';
+        d.style.left = (Math.random() * 100).toFixed(2) + '%';
+        d.style.bottom = (-10 - Math.random() * 40) + 'px';
+        d.style.opacity = (0.2 + Math.random() * 0.6).toFixed(2);
+        d.style.animationDuration = (14 + Math.random() * 18).toFixed(1) + 's';
+        d.style.animationDelay = (-Math.random() * 20).toFixed(1) + 's';
+        dust.appendChild(d);
+    }
+})();
+
+/* ---------- 数字滚动 ---------- */
+(function () {
+    var nums = document.querySelectorAll('.stat .num');
+    function run(el) {
+        var target = parseInt(el.getAttribute('data-count'), 10) || 0;
+        var start = performance.now();
+        function tick(now) {
+            var p = Math.min(1, (now - start) / 1100);
+            var eased = 1 - Math.pow(1 - p, 3);
+            el.textContent = Math.round(target * eased);
+            if (p < 1) { requestAnimationFrame(tick); }
+        }
+        requestAnimationFrame(tick);
+    }
+    if ('IntersectionObserver' in window) {
+        var io = new IntersectionObserver(function (entries) {
+            entries.forEach(function (e) {
+                if (e.isIntersecting) { run(e.target); io.unobserve(e.target); }
+            });
+        }, { threshold: 0.4 });
+        nums.forEach(function (el) { io.observe(el); });
+    } else {
+        nums.forEach(run);
+    }
+})();
+
+/* ---------- 滚动进场 ---------- */
+(function () {
+    var items = document.querySelectorAll('.reveal');
+    if (!('IntersectionObserver' in window)) {
+        items.forEach(function (el) { el.classList.add('in'); });
+        return;
+    }
+    var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e, i) {
+            if (e.isIntersecting) {
+                var el = e.target;
+                setTimeout(function () { el.classList.add('in'); }, i * 90);
+                io.unobserve(el);
+            }
+        });
+    }, { threshold: 0.12 });
+    items.forEach(function (el) { io.observe(el); });
+})();
+
+/* ---------- 精灵图：CDN → raw → 本地 → 占位 ---------- */
+(function () {
+    var CDN_ANIM = 'https://cdn.jsdelivr.net/gh/PokeAPI/sprites@master/sprites/pokemon/versions/generation-v/black-white/animated/';
+    var RAW_ANIM = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/';
+    var CDN_STATIC = 'https://cdn.jsdelivr.net/gh/PokeAPI/sprites@master/sprites/pokemon/';
+    var RAW_STATIC = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/';
+
+    function pad(id) { var s = String(id); while (s.length < 3) { s = '0' + s; } return s; }
+
+    function chainFor(id, animated) {
+        var p = pad(id);
+        var list = [];
+        if (animated) {
+            list.push(CDN_ANIM + id + '.gif', RAW_ANIM + id + '.gif');
+        }
+        list.push(CDN_STATIC + id + '.png', RAW_STATIC + id + '.png',
+                  'assets/sprites/static/' + p + '.png');
+        return list;
+    }
+
+    function placeholder(id) {
+        var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120">' +
+            '<rect width="120" height="120" rx="16" fill="#1e293b"/>' +
+            '<text x="60" y="66" font-size="15" fill="#64748b" font-family="sans-serif" text-anchor="middle">#' +
+            pad(id) + '</text></svg>';
+        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
+    function bind(img, id, animated) {
+        var chain = chainFor(id, animated);
+        var step = 0;
+        img.src = chain[0];
+        img.onerror = function () {
+            step += 1;
+            if (step < chain.length) { img.src = chain[step]; return; }
+            img.onerror = null;
+            img.src = placeholder(id);
+        };
+    }
+
+    var hero = document.getElementById('heroSprite');
+    if (hero) { bind(hero, 25, true); }
+
+    var startList = document.querySelectorAll('img[data-sprite]');
+    for (var i = 0; i < startList.length; i++) {
+        var img = startList[i];
+        bind(img, parseInt(img.getAttribute('data-sprite'), 10),
+             img.getAttribute('data-animated') !== 'false');
+    }
+})();
+</script>
+</body>
+</html>

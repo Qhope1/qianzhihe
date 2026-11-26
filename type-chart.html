@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>属性克制表 - 宝可梦图鉴</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .chart-wrapper { overflow-x: auto; margin-bottom: 30px; border-radius: 16px; padding: 16px; }
+        .type-chart-table { border-collapse: separate; border-spacing: 2px; font-size: 0.7em; min-width: 800px; margin: 0 auto; }
+        .type-chart-table th, .type-chart-table td { text-align: center; padding: 6px 4px; white-space: nowrap; }
+        .tc-corner { background: transparent; }
+        .tc-header { color: rgba(255,255,255,0.6); font-weight: 600; font-size: 0.9em; }
+        .tc-row-header {
+            text-align: left !important; font-weight: 600; padding-right: 10px !important;
+            color: rgba(255,255,255,0.5); font-size: 0.9em; min-width: 50px;
+        }
+        .tc-super { background: rgba(239,68,68,0.25); color: #fca5a5; border-radius: 4px; }
+        .tc-normal { background: rgba(255,255,255,0.02); color: rgba(255,255,255,0.15); border-radius: 4px; }
+        .tc-resist { background: rgba(59,130,246,0.15); color: #93c5fd; border-radius: 4px; }
+        .tc-immune { background: rgba(255,255,255,0.01); color: rgba(255,255,255,0.08); border-radius: 4px; }
+        .legend { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; padding: 16px; border-radius: 12px; }
+        .legend-item { display: flex; align-items: center; gap: 6px; font-size: 0.8em; color: rgba(255,255,255,0.5); }
+        .legend-dot { width: 16px; height: 16px; border-radius: 4px; }
+        .calc-area { border-radius: 16px; padding: 24px; max-width: 500px; margin: 0 auto 30px; }
+        .calc-area h2 { color: #fcd34d; font-size: 1em; margin-bottom: 16px; text-align: center; }
+        .calc-row { display: flex; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+        .calc-select {
+            flex: 1; min-width: 140px; padding: 10px 14px; border-radius: 10px;
+            background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08);
+            color: #fff; font-size: 0.9em; outline: none;
+        }
+        .calc-select option { background: #1e1b4b; color: #fff; }
+        .calc-result {
+            text-align: center; padding: 16px; border-radius: 12px;
+            background: rgba(255,255,255,0.03); font-size: 1.2em; font-weight: bold;
+        }
+        .calc-detail { text-align: center; font-size: 0.8em; color: rgba(255,255,255,0.3); margin-top: 8px; }
+    </style>
+</head>
+<body>
+<nav class="nav-bar">
+    <div class="nav-inner">
+        <a href="index.html" class="nav-logo">&#9679; <span>Pokemon</span>DX</a>
+        <button class="mobile-menu-btn" onclick="document.querySelector('.nav-links').classList.toggle('open')">&#9776;</button>
+        <ul class="nav-links">
+            <li><a href="index.html">首页</a></li>
+            <li><a href="pokedex.html">图鉴</a></li>
+            <li><a href="battle.html">对战</a></li>
+            <li><a href="type-chart.html" class="active">属性克制</a></li>
+            <li><a href="about.html">关于</a></li>
+            <li><a href="region.html">地区导览</a></li>
+        </ul>
+    </div>
+</nav>
+
+<div class="page-container">
+    <h1 class="page-title"><span class="accent">属性</span>克制表</h1>
+    <p class="page-subtitle">攻击属性(行) x 防御属性(列) 的伤害倍率</p>
+
+    <div class="glass legend">
+        <div class="legend-item"><div class="legend-dot" style="background:rgba(239,68,68,0.25);"></div> 2x 效果绝佳</div>
+        <div class="legend-item"><div class="legend-dot" style="background:rgba(255,255,255,0.03);"></div> 1x 正常</div>
+        <div class="legend-item"><div class="legend-dot" style="background:rgba(59,130,246,0.15);"></div> 0.5x 效果不佳</div>
+        <div class="legend-item"><div class="legend-dot" style="background:rgba(255,255,255,0.01);border:1px solid rgba(255,255,255,0.1);"></div> 0x 免疫</div>
+    </div>
+
+    <div class="glass chart-wrapper">
+        <table class="type-chart-table" id="chartTable"></table>
+    </div>
+
+    <div class="glass calc-area">
+        <h2>克制倍率计算器</h2>
+        <div class="calc-row">
+            <select class="calc-select" id="atkType" onchange="calcEff()"></select>
+            <span style="color:rgba(255,255,255,0.3);align-self:center;">攻击 &#8594;</span>
+            <select class="calc-select" id="defType" onchange="calcEff()"></select>
+        </div>
+        <div class="calc-result" id="calcResult">--</div>
+        <div class="calc-detail" id="calcDetail">选择攻击属性和防御属性查看克制关系</div>
+    </div>
+</div>
+
+<script src="js/data.js"></script>
+<script>
+(function() {
+    var types = Object.keys(TYPE_MAP);
+    var table = document.getElementById('chartTable');
+    // Header row
+    var headerRow = '<tr><th class="tc-corner"></th>';
+    types.forEach(function(t) {
+        headerRow += '<th class="tc-header" style="color:' + TYPE_COLORS[t] + ';">' + TYPE_MAP[t] + '</th>';
+    });
+    headerRow += '</tr>';
+    var rows = headerRow;
+    // Data rows
+    types.forEach(function(atk) {
+        rows += '<tr><td class="tc-row-header" style="color:' + TYPE_COLORS[atk] + ';">' + TYPE_MAP[atk] + '</td>';
+        types.forEach(function(def) {
+            var val = TYPE_CHART[atk] ? TYPE_CHART[atk][def] : 1;
+            if (val === undefined) val = 1;
+            var cls, text;
+            if (val === 2) { cls = 'tc-super'; text = '2x'; }
+            else if (val === 0) { cls = 'tc-immune'; text = '0'; }
+            else if (val < 1) { cls = 'tc-resist'; text = '0.5'; }
+            else { cls = 'tc-normal'; text = '1'; }
+            rows += '<td class="' + cls + '">' + text + '</td>';
+        });
+        rows += '</tr>';
+    });
+    table.innerHTML = rows;
+
+    // Calculator selects
+    var atkSel = document.getElementById('atkType');
+    var defSel = document.getElementById('defType');
+    types.forEach(function(t) {
+        atkSel.innerHTML += '<option value="' + t + '">' + TYPE_MAP[t] + '</option>';
+        defSel.innerHTML += '<option value="' + t + '">' + TYPE_MAP[t] + '</option>';
+    });
+})();
+
+function calcEff() {
+    var atk = document.getElementById('atkType').value;
+    var def = document.getElementById('defType').value;
+    var val = TYPE_CHART[atk] ? TYPE_CHART[atk][def] : 1;
+    if (val === undefined) val = 1;
+    var result = document.getElementById('calcResult');
+    var detail = document.getElementById('calcDetail');
+    if (val === 2) {
+        result.textContent = '2x 效果绝佳!';
+        result.style.color = '#fca5a5';
+        detail.textContent = TYPE_MAP[atk] + ' 克制 ' + TYPE_MAP[def] + ', 伤害翻倍!';
+    } else if (val === 0) {
+        result.textContent = '0x 完全免疫';
+        result.style.color = 'rgba(255,255,255,0.3)';
+        detail.textContent = TYPE_MAP[def] + ' 完全免疫 ' + TYPE_MAP[atk] + ' 属性!';
+    } else if (val < 1) {
+        result.textContent = '0.5x 效果不佳';
+        result.style.color = '#93c5fd';
+        detail.textContent = TYPE_MAP[def] + ' 抵抗 ' + TYPE_MAP[atk] + ' 属性, 伤害减半.';
+    } else {
+        result.textContent = '1x 正常伤害';
+        result.style.color = 'rgba(255,255,255,0.6)';
+        detail.textContent = TYPE_MAP[atk] + ' 对 ' + TYPE_MAP[def] + ' 造成正常伤害.';
+    }
+}
+</script>
+</body>
+</html>

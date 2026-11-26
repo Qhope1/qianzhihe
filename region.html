@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="关都地区导览 —— 十座城镇地图，点击查看城镇介绍与栖息宝可梦。PokemonDX 计算机基础课程设计。">
+    <title>地区导览 · 关都地图 | PokemonDX</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        :root {
+            --gold: #fcd34d;
+            --line: rgba(255, 255, 255, 0.08);
+            --panel: rgba(10, 16, 30, 0.72);
+        }
+
+        .region-wrap { max-width: 1240px; margin: 0 auto; padding: 22px 20px 50px; }
+
+        .region-head {
+            display: flex; align-items: flex-end; justify-content: space-between;
+            gap: 18px; flex-wrap: wrap; margin-bottom: 18px;
+        }
+        .region-head h1 { font-size: 1.9em; letter-spacing: 0.01em; }
+        .region-head h1 em { color: var(--gold); font-style: normal; }
+        .region-head p { color: rgba(255, 255, 255, 0.38); font-size: 0.88em; margin-top: 8px; }
+        .legend { display: flex; gap: 16px; font-size: 0.76em; color: rgba(255, 255, 255, 0.4); }
+        .legend i {
+            display: inline-block; width: 9px; height: 9px; border-radius: 50%;
+            background: var(--gold); margin-right: 6px; vertical-align: middle;
+        }
+        .legend .b i { background: #67e8f9; }
+        .legend .c i { background: rgba(255, 255, 255, 0.35); }
+
+        /* ---------- 主体布局 ---------- */
+        .region-body { display: grid; grid-template-columns: 280px 1fr; gap: 16px; align-items: stretch; }
+
+        /* ---------- 侧栏 ---------- */
+        .side {
+            border-radius: 18px; border: 1px solid var(--line);
+            background: rgba(255, 255, 255, 0.028);
+            backdrop-filter: blur(12px);
+            padding: 16px 14px; display: flex; flex-direction: column; min-height: 0;
+        }
+        .side h2 {
+            font-size: 0.78em; letter-spacing: 0.18em; color: rgba(255, 255, 255, 0.38);
+            padding: 0 6px 10px; border-bottom: 1px solid var(--line); margin-bottom: 10px;
+        }
+        .side-search {
+            width: 100%; padding: 9px 12px; border-radius: 10px; margin-bottom: 10px;
+            background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line);
+            color: #fff; font-size: 0.84em; outline: none; transition: all 0.25s;
+        }
+        .side-search:focus { border-color: rgba(252, 211, 77, 0.4); box-shadow: 0 0 0 3px rgba(252, 211, 77, 0.08); }
+        .side-search::placeholder { color: rgba(255, 255, 255, 0.28); }
+
+        .city-list { overflow-y: auto; flex: 1; margin: 0 -6px; padding: 0 6px; }
+        .city-item {
+            display: flex; align-items: center; gap: 10px;
+            padding: 10px 10px; border-radius: 11px; cursor: pointer;
+            border: 1px solid transparent; transition: all 0.22s;
+        }
+        .city-item + .city-item { margin-top: 2px; }
+        .city-item .no {
+            font-family: "Courier New", monospace; font-size: 0.72em;
+            color: rgba(255, 255, 255, 0.22); width: 20px;
+        }
+        .city-item .nm { font-size: 0.92em; color: rgba(255, 255, 255, 0.72); }
+        .city-item:hover { background: rgba(255, 255, 255, 0.045); }
+        .city-item.active { background: rgba(252, 211, 77, 0.1); border-color: rgba(252, 211, 77, 0.32); }
+        .city-item.active .nm { color: var(--gold); }
+
+        /* ---------- 地图 ---------- */
+        .map-shell {
+            position: relative; border-radius: 18px; overflow: hidden;
+            border: 1px solid var(--line); background: #08121f;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+            min-height: 560px;
+        }
+        .map-shell svg { display: block; width: 100%; height: 100%; }
+
+        @keyframes waveDash { to { stroke-dashoffset: -60; } }
+        .wave { animation: waveDash 6s linear infinite; }
+
+        /* 城镇点 */
+        .city { cursor: pointer; }
+        .city .halo { fill: rgba(252, 211, 77, 0.16); transition: all 0.3s; }
+        .city .dot { fill: #fcd34d; stroke: #0b1220; stroke-width: 2.5; transition: all 0.3s; }
+        .city .ring {
+            fill: none; stroke: rgba(252, 211, 77, 0.55); stroke-width: 1.5;
+            transform-box: fill-box; transform-origin: center;
+            animation: ping 2.8s cubic-bezier(0, 0.4, 0.4, 1) infinite;
+        }
+        @keyframes ping {
+            0%   { transform: scale(0.5); opacity: 0.9; }
+            70%  { transform: scale(2.1); opacity: 0; }
+            100% { transform: scale(2.1); opacity: 0; }
+        }
+        .city text {
+            font-size: 14px; font-weight: 600; fill: #fff;
+            paint-order: stroke; stroke: rgba(6, 12, 22, 0.85); stroke-width: 3.5;
+            pointer-events: none; letter-spacing: 0.04em;
+        }
+        .city:hover .dot, .city.active .dot { fill: #fff; }
+        .city:hover .halo, .city.active .halo { fill: rgba(252, 211, 77, 0.3); }
+        .city.active text { fill: var(--gold); }
+
+        /* ---------- 信息卡 ---------- */
+        .info-card {
+            position: absolute; right: 16px; bottom: 16px; width: 320px;
+            border-radius: 16px; padding: 16px;
+            background: var(--panel); backdrop-filter: blur(16px);
+            border: 1px solid rgba(252, 211, 77, 0.22);
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+            opacity: 0; transform: translateY(14px); pointer-events: none;
+            transition: opacity 0.35s, transform 0.35s;
+        }
+        .info-card.show { opacity: 1; transform: none; pointer-events: auto; }
+        .info-card h3 { font-size: 1.15em; color: var(--gold); letter-spacing: 0.04em; }
+        .info-tags { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 10px; }
+        .info-tags span {
+            font-size: 0.7em; padding: 3px 9px; border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: rgba(255, 255, 255, 0.6); background: rgba(255, 255, 255, 0.04);
+        }
+        .info-desc { font-size: 0.83em; line-height: 1.8; color: rgba(255, 255, 255, 0.58); }
+        .info-mons {
+            display: flex; gap: 10px; margin-top: 12px; padding-top: 12px;
+            border-top: 1px dashed rgba(255, 255, 255, 0.12);
+        }
+        .mon { text-align: center; flex: 1; }
+        .mon img { width: 46px; height: 46px; object-fit: contain; image-rendering: pixelated; }
+        .mon span { display: block; font-size: 0.68em; color: rgba(255, 255, 255, 0.42); margin-top: 3px; }
+        .info-hint {
+            position: absolute; left: 16px; bottom: 16px;
+            font-size: 0.75em; color: rgba(255, 255, 255, 0.3);
+            background: rgba(8, 14, 26, 0.6); padding: 7px 12px;
+            border-radius: 10px; border: 1px solid var(--line);
+            transition: opacity 0.3s;
+        }
+        .compass { opacity: 0.5; }
+
+        @media (max-width: 900px) {
+            .region-body { grid-template-columns: 1fr; }
+            .side { max-height: 240px; }
+            .map-shell { min-height: 420px; }
+            .info-card { position: static; width: auto; margin: 12px; }
+            .info-hint { display: none; }
+        }
+    </style>
+</head>
+<body>
+<nav class="nav-bar">
+    <div class="nav-inner">
+        <a href="index.html" class="nav-logo">&#9679; <span>Pokemon</span>DX</a>
+        <button class="mobile-menu-btn" onclick="document.querySelector('.nav-links').classList.toggle('open')">&#9776;</button>
+        <ul class="nav-links">
+            <li><a href="index.html">首页</a></li>
+            <li><a href="pokedex.html">图鉴</a></li>
+            <li><a href="battle.html">对战</a></li>
+            <li><a href="type-chart.html">属性克制</a></li>
+            <li><a href="about.html">关于</a></li>
+            <li><a href="region.html" class="active">地区导览</a></li>
+        </ul>
+    </div>
+</nav>
+
+<div class="region-wrap">
+    <div class="region-head">
+        <div>
+            <h1>关都地区 · <em>十座城镇</em></h1>
+            <p>点击地图上的金色光点，或从左侧名单里挑一个地方。</p>
+        </div>
+        <div class="legend">
+            <span><i></i>城镇</span>
+            <span class="b"><i></i>水域</span>
+            <span class="c"><i></i>道路</span>
+        </div>
+    </div>
+
+    <div class="region-body">
+        <aside class="side">
+            <h2>城 镇 名 单</h2>
+            <input class="side-search" id="citySearch" type="text" placeholder="搜索城镇…">
+            <div class="city-list" id="cityList"></div>
+        </aside>
+
+        <div class="map-shell" id="mapShell">
+            <svg viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid meet" role="img" aria-label="关都地区地图">
+                <defs>
+                    <linearGradient id="sea" x1="0" y1="0" x2="0.4" y2="1">
+                        <stop offset="0%" stop-color="#0b3d63"/>
+                        <stop offset="55%" stop-color="#0a2c4a"/>
+                        <stop offset="100%" stop-color="#071d33"/>
+                    </linearGradient>
+                    <linearGradient id="land" x1="0.15" y1="0" x2="0.85" y2="1">
+                        <stop offset="0%" stop-color="#5b8a4a"/>
+                        <stop offset="52%" stop-color="#41703c"/>
+                        <stop offset="100%" stop-color="#2f5530"/>
+                    </linearGradient>
+                    <linearGradient id="sand" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#d8c58a"/>
+                        <stop offset="100%" stop-color="#b7a06a"/>
+                    </linearGradient>
+                    <linearGradient id="mtn" x1="0" y1="0" x2="0.4" y2="1">
+                        <stop offset="0%" stop-color="#8e97a3"/>
+                        <stop offset="100%" stop-color="#4a5460"/>
+                    </linearGradient>
+                    <linearGradient id="lake" x1="0" y1="0" x2="0.6" y2="1">
+                        <stop offset="0%" stop-color="#53c7e8"/>
+                        <stop offset="100%" stop-color="#1c7099"/>
+                    </linearGradient>
+                    <radialGradient id="vignette" cx="0.5" cy="0.5" r="0.72">
+                        <stop offset="60%" stop-color="#000" stop-opacity="0"/>
+                        <stop offset="100%" stop-color="#000" stop-opacity="0.55"/>
+                    </radialGradient>
+                    <filter id="landShadow" x="-20%" y="-20%" width="140%" height="140%">
+                        <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000" flood-opacity="0.5"/>
+                    </filter>
+                </defs>
+
+                <rect width="1000" height="700" fill="url(#sea)"/>
+                <path class="wave" d="M0,140 Q120,120 240,140 T480,140 T720,140 T960,140 T1200,140"
+                      fill="none" stroke="#2a7ea8" stroke-width="2" stroke-dasharray="16 18" opacity="0.5"/>
+                <path class="wave" style="animation-duration:8s" d="M0,470 Q140,450 280,470 T560,470 T840,470 T1120,470"
+                      fill="none" stroke="#2a7ea8" stroke-width="2" stroke-dasharray="12 22" opacity="0.35"/>
+                <path class="wave" style="animation-duration:10s" d="M0,610 Q160,592 320,610 T640,610 T960,610"
+                      fill="none" stroke="#2a7ea8" stroke-width="2" stroke-dasharray="8 26" opacity="0.3"/>
+
+                <path d="M120,190 C196,96 372,66 520,92 C664,116 806,150 872,244
+                         C934,332 902,428 862,506 C812,602 640,654 498,644
+                         C356,634 218,602 158,512 C106,436 88,286 120,190 Z"
+                      fill="url(#sand)" filter="url(#landShadow)"/>
+                <path d="M132,196 C204,110 374,80 518,104 C656,128 792,160 856,250
+                         C914,332 884,420 846,494 C798,584 634,634 498,624
+                         C362,614 230,584 172,500 C122,428 104,292 132,196 Z"
+                      fill="url(#land)"/>
+
+                <ellipse cx="548" cy="212" rx="62" ry="34" fill="url(#lake)" opacity="0.95"/>
+                <ellipse cx="548" cy="206" rx="44" ry="19" fill="#8fe4f7" opacity="0.35"/>
+                <path d="M548,246 C536,300 500,330 470,372 C440,414 428,470 452,520"
+                      fill="none" stroke="#2f8fbb" stroke-width="9" opacity="0.55" stroke-linecap="round"/>
+                <path d="M330,300 C300,340 286,388 292,436" fill="none" stroke="#2f8fbb"
+                      stroke-width="7" opacity="0.45" stroke-linecap="round"/>
+
+                <g opacity="0.95">
+                    <polygon points="286,320 330,236 374,320" fill="url(#mtn)"/>
+                    <polygon points="330,236 352,278 330,320 308,278" fill="#aeb7c2" opacity="0.6"/>
+                    <polygon points="352,318 396,248 440,318" fill="url(#mtn)"/>
+                    <polygon points="396,248 418,286 396,318 374,286" fill="#aeb7c2" opacity="0.5"/>
+                    <polygon points="200,470 240,398 280,470" fill="url(#mtn)" opacity="0.9"/>
+                </g>
+
+                <g fill="#2c5c33" opacity="0.95">
+                    <circle cx="286" cy="492" r="17"/><circle cx="312" cy="506" r="13"/>
+                    <circle cx="264" cy="516" r="12"/><circle cx="302" cy="470" r="10"/>
+                    <circle cx="646" cy="286" r="15"/><circle cx="672" cy="300" r="11"/>
+                    <circle cx="628" cy="304" r="10"/>
+                    <circle cx="430" cy="330" r="14"/><circle cx="452" cy="316" r="10"/>
+                </g>
+                <g fill="#3f7a42" opacity="0.75">
+                    <circle cx="296" cy="500" r="9"/><circle cx="656" cy="292" r="8"/>
+                    <circle cx="440" cy="322" r="8"/>
+                </g>
+
+                <g fill="none" stroke="#f3e6c8" stroke-width="3" stroke-dasharray="9 11" opacity="0.55" stroke-linecap="round">
+                    <path d="M268,556 L300,470"/>
+                    <path d="M300,470 L330,300"/>
+                    <path d="M330,300 L466,214"/>
+                    <path d="M466,214 L650,520"/>
+                    <path d="M650,520 L760,420"/>
+                    <path d="M760,420 L590,340"/>
+                    <path d="M590,340 L466,214"/>
+                    <path d="M590,340 L480,410"/>
+                    <path d="M480,410 L650,520"/>
+                    <path d="M480,410 L430,600"/>
+                    <path d="M430,600 L268,556"/>
+                    <path d="M268,556 L200,652"/>
+                </g>
+
+                <ellipse cx="200" cy="652" rx="52" ry="30" fill="url(#sand)"/>
+                <ellipse cx="200" cy="648" rx="40" ry="21" fill="#6b4a3a"/>
+                <polygon points="186,644 200,618 214,644" fill="#c94f2e"/>
+                <polygon points="200,618 208,632 200,644 192,632" fill="#f0844f" opacity="0.8"/>
+
+                <g class="compass" transform="translate(918,96)">
+                    <circle r="30" fill="none" stroke="#8fb6cc" stroke-width="1.5" opacity="0.7"/>
+                    <path d="M0,-24 L7,0 L0,24 L-7,0 Z" fill="#cfe6f2" opacity="0.8"/>
+                    <text x="0" y="-36" text-anchor="middle" font-size="11" fill="#cfe6f2" stroke="none">N</text>
+                </g>
+
+                <g id="markers"></g>
+
+                <rect width="1000" height="700" fill="url(#vignette)" pointer-events="none"/>
+            </svg>
+
+            <div class="info-hint" id="infoHint">点一个光点试试 &#8592;</div>
+            <div class="info-card" id="infoCard"></div>
+        </div>
+    </div>
+</div>
+
+<script src="js/data.js"></script>
+<script>
+(function () {
+    'use strict';
+
+    var CITIES = {
+        pallet:    { name: '真新镇', x: 268, y: 556, tags: ['起点', '大木研究所'], desc: '主角的故乡，宁静的南方小镇。风从海上吹来，能听见研究所后院的宝可梦在叫。', mons: [1, 4, 7] },
+        viridian:  { name: '常青市', x: 300, y: 470, tags: ['地面道馆', '森林入口'], desc: '关都西部的城市，热爱大自然。往北一走就是常青森林，虫子多，宝可梦也多。', mons: [10, 13, 16] },
+        pewter:    { name: '深灰市', x: 330, y: 336, tags: ['岩石道馆', '博物馆'], desc: '位于巨大岩石山脚下的石城。道馆馆主用岩石系，新人常在这里第一次尝到败绩。', mons: [27, 29, 30] },
+        cerulean:  { name: '华蓝市', x: 466, y: 214, tags: ['水系道馆', '水资源'], desc: '水路环绕，拥有水属性道馆。湖边总有钓鱼的人，一坐就是一下午。', mons: [7, 11, 12] },
+        vermilion: { name: '枯叶市', x: 650, y: 520, tags: ['港口', '电系道馆'], desc: '国际港口城市，圣特安努号停靠地。汽笛一响，整条街都知道船到了。', mons: [25, 26, 6] },
+        lavender:  { name: '紫苑镇', x: 760, y: 420, tags: ['宝可梦塔', '幽灵'], desc: '有着宝可梦坟墓的宁静小镇。塔里的风比外面凉，走路会不自觉地放轻。', mons: [30, 23, 24] },
+        celadon:   { name: '玉虹市', x: 480, y: 410, tags: ['大都市', '百货大楼'], desc: '多代人共同生活的繁华城镇。百货大楼的顶层能看见整片关都。', mons: [2, 3, 5] },
+        saffron:   { name: '金黄市', x: 590, y: 340, tags: ['超能力道馆', '西尔佛公司'], desc: '高楼林立，关都首屈一指的大都市。西尔佛公司的大楼，是这个地区的天花板。', mons: [6, 2, 22] },
+        fuchsia:   { name: '浅红市', x: 430, y: 600, tags: ['毒系道馆', '狩猎地带'], desc: '狩猎地带所在的城镇。栅栏外能听见里面宝可梦跑动的声音。', mons: [29, 30, 14] },
+        cinnabar:  { name: '红莲镇', x: 200, y: 652, tags: ['火山岛', '火系道馆'], desc: '建造在火山岛上的城镇，要靠船去。岛上的石头摸起来是温的。', mons: [4, 5, 6] }
+    };
+
+    var ORDER = ['pallet', 'viridian', 'pewter', 'cerulean', 'vermilion', 'lavender', 'celadon', 'saffron', 'fuchsia', 'cinnabar'];
+
+    var listEl = document.getElementById('cityList');
+    var markersEl = document.getElementById('markers');
+    var card = document.getElementById('infoCard');
+    var hint = document.getElementById('infoHint');
+
+    function pad(n) { var s = String(n); while (s.length < 3) { s = '0' + s; } return s; }
+
+    function monName(id) {
+        var all = (typeof POKEMON_DATA !== 'undefined') ? POKEMON_DATA : [];
+        for (var i = 0; i < all.length; i++) { if (all[i].id === id) { return all[i].name; } }
+        return '#' + pad(id);
+    }
+
+    ORDER.forEach(function (id, i) {
+        var c = CITIES[id];
+        var item = document.createElement('div');
+        item.className = 'city-item';
+        item.setAttribute('data-id', id);
+        item.innerHTML = '<span class="no">' + (i + 1) + '</span><span class="nm">' + c.name + '</span>';
+        item.addEventListener('click', function () { select(id, true); });
+        listEl.appendChild(item);
+    });
+
+    var SVGNS = 'http://www.w3.org/2000/svg';
+    ORDER.forEach(function (id) {
+        var c = CITIES[id];
+        var g = document.createElementNS(SVGNS, 'g');
+        g.setAttribute('class', 'city');
+        g.setAttribute('data-id', id);
+
+        var halo = document.createElementNS(SVGNS, 'circle');
+        halo.setAttribute('class', 'halo');
+        halo.setAttribute('cx', c.x); halo.setAttribute('cy', c.y); halo.setAttribute('r', 15);
+
+        var ring = document.createElementNS(SVGNS, 'circle');
+        ring.setAttribute('class', 'ring');
+        ring.setAttribute('cx', c.x); ring.setAttribute('cy', c.y); ring.setAttribute('r', 8);
+
+        var dot = document.createElementNS(SVGNS, 'circle');
+        dot.setAttribute('class', 'dot');
+        dot.setAttribute('cx', c.x); dot.setAttribute('cy', c.y); dot.setAttribute('r', 6.5);
+
+        var label = document.createElementNS(SVGNS, 'text');
+        label.setAttribute('x', c.x);
+        label.setAttribute('y', c.y + 26);
+        label.setAttribute('text-anchor', 'middle');
+        label.textContent = c.name;
+
+        g.appendChild(halo); g.appendChild(ring); g.appendChild(dot); g.appendChild(label);
+        g.addEventListener('click', function (e) { e.stopPropagation(); select(id, true); });
+        markersEl.appendChild(g);
+    });
+
+    function select(id, doScroll) {
+        var c = CITIES[id];
+        if (!c) { return; }
+
+        var items = listEl.querySelectorAll('.city-item');
+        for (var i = 0; i < items.length; i++) {
+            items[i].classList.toggle('active', items[i].getAttribute('data-id') === id);
+        }
+        var marks = markersEl.querySelectorAll('.city');
+        for (var j = 0; j < marks.length; j++) {
+            marks[j].classList.toggle('active', marks[j].getAttribute('data-id') === id);
+        }
+
+        var mons = '';
+        for (var k = 0; k < c.mons.length; k++) {
+            var mid = c.mons[k];
+            var img = (typeof spriteImgTag === 'function')
+                ? spriteImgTag(mid, { alt: monName(mid) })
+                : '<img src="https://cdn.jsdelivr.net/gh/PokeAPI/sprites@master/sprites/pokemon/' + mid + '.png" alt="">';
+            mons += '<div class="mon">' + img + '<span>' + monName(mid) + '</span></div>';
+        }
+
+        var tagHtml = '';
+        for (var t = 0; t < c.tags.length; t++) { tagHtml += '<span>' + c.tags[t] + '</span>'; }
+
+        card.innerHTML = '<h3>' + c.name + '</h3>' +
+            '<div class="info-tags">' + tagHtml + '</div>' +
+            '<p class="info-desc">' + c.desc + '</p>' +
+            '<div class="info-mons">' + mons + '</div>';
+        card.classList.add('show');
+        if (hint) { hint.style.opacity = '0'; }
+
+        if (doScroll) {
+            var el = listEl.querySelector('.city-item[data-id="' + id + '"]');
+            if (el && el.scrollIntoView) { el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+        }
+    }
+
+    var search = document.getElementById('citySearch');
+    search.addEventListener('input', function () {
+        var q = this.value.trim();
+        var items = listEl.querySelectorAll('.city-item');
+        for (var i = 0; i < items.length; i++) {
+            var name = CITIES[items[i].getAttribute('data-id')].name;
+            items[i].style.display = (!q || name.indexOf(q) >= 0) ? '' : 'none';
+        }
+    });
+
+    document.getElementById('mapShell').addEventListener('click', function (e) {
+        var tag = e.target.tagName;
+        if (tag === 'svg' || tag === 'rect' || tag === 'path') {
+            card.classList.remove('show');
+            var marks = markersEl.querySelectorAll('.city');
+            for (var i = 0; i < marks.length; i++) { marks[i].classList.remove('active'); }
+            var items = listEl.querySelectorAll('.city-item');
+            for (var j = 0; j < items.length; j++) { items[j].classList.remove('active'); }
+            if (hint) { hint.style.opacity = '1'; }
+        }
+    });
+
+    select('pallet', false);
+})();
+</script>
+</body>
+</html>
