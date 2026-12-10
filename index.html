@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="PokemonDX —— 关都地区 #001-#030 宝可梦图鉴、属性克制表与回合制对战模拟器。华中科技大学计算机基础课程设计。">
+    <meta name="description" content="PokemonDX —— 关都地区 #001-#030 宝可梦图鉴、属性克制表与回合制对战模拟器。华中科技大学新生实践课。">
     <title>PokemonDX · 宝可梦图鉴</title>
     <link rel="stylesheet" href="css/style.css">
     <style>
@@ -248,7 +248,7 @@
 
 <header class="hero">
     <div>
-        <span class="badge">华中科技大学 · <b>计算机基础课程设计</b></span>
+        <span class="badge">华中科技大学 · <b>新生实践课</b></span>
         <h1>PokemonDX
             <small>关都地区 · 图鉴计划</small>
         </h1>
@@ -338,7 +338,7 @@
 
 <footer class="site-footer">
     <div>
-        <b>PokemonDX</b> · 计算机基础课程设计<br>
+        <b>PokemonDX</b> · 新生实践课<br>
         华中科技大学 计算机科学与技术学院 · 2026
     </div>
     <div style="text-align:right;">
@@ -424,10 +424,11 @@
         var p = pad(id);
         var list = [];
         if (animated) {
+            list.push('assets/sprites/anim/' + p + '.gif');
             list.push(CDN_ANIM + id + '.gif', RAW_ANIM + id + '.gif');
         }
-        list.push(CDN_STATIC + id + '.png', RAW_STATIC + id + '.png',
-                  'assets/sprites/static/' + p + '.png');
+        list.push('assets/sprites/static/' + p + '.png');
+        list.push(CDN_STATIC + id + '.png', RAW_STATIC + id + '.png');
         return list;
     }
 
